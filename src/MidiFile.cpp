@@ -142,39 +142,51 @@ MidiFile& MidiFile::operator=(const MidiFile& other) {
 	if (this == &other) {
 		return *this;
 	}
-	m_events.reserve(other.m_events.size());
-	auto it = other.m_events.begin();
-	std::generate_n(std::back_inserter(m_events), other.m_events.size(),
-		[&]()->MidiEventList* {
-			return new MidiEventList(**it++);
-		}
-	);
+	// Stage the copied tracks before replacing the destination's tracks.
+	MidiFile replacement;
+	replacement.m_events.reserve(other.m_events.size());
+	delete replacement.m_events.back();
+	replacement.m_events.clear();
+	for (const auto* track : other.m_events) {
+		replacement.m_events.push_back(new MidiEventList(*track));
+	}
+	if (other.m_linkedEventsQ) {
+		replacement.linkEventPairs();
+	}
+	auto filename = other.m_readFileName;
+	auto timemap = other.m_timemap;
+	m_events.swap(replacement.m_events);
+	m_linkedEventsQ = replacement.m_linkedEventsQ;
 	m_ticksPerQuarterNote = other.m_ticksPerQuarterNote;
 	m_theTrackState       = other.m_theTrackState;
 	m_theTimeState        = other.m_theTimeState;
-	m_readFileName        = other.m_readFileName;
+	m_readFileName.swap(filename);
 	m_timemapvalid        = other.m_timemapvalid;
-	m_timemap             = other.m_timemap;
+	m_timemap.swap(timemap);
 	m_rwstatus            = other.m_rwstatus;
-	if (other.m_linkedEventsQ) {
-		linkEventPairs();
-	}
 	return *this;
 }
 
 
 MidiFile& MidiFile::operator=(MidiFile&& other) {
-	m_events = std::move(other.m_events);
+	if (this == &other) {
+		return *this;
+	}
+	// Leave the moved-from file with one empty track and release the old
+	// destination tracks when the temporary goes out of scope.
+	MidiFile replacement;
+	auto filename = other.m_readFileName;
+	auto timemap = other.m_timemap;
+	m_events.swap(other.m_events);
+	other.m_events.swap(replacement.m_events);
 	m_linkedEventsQ = other.m_linkedEventsQ;
 	other.m_linkedEventsQ = false;
-	other.m_events.clear();
-	other.m_events.emplace_back(new MidiEventList);
 	m_ticksPerQuarterNote = other.m_ticksPerQuarterNote;
 	m_theTrackState       = other.m_theTrackState;
 	m_theTimeState        = other.m_theTimeState;
-	m_readFileName        = other.m_readFileName;
+	m_readFileName.swap(filename);
 	m_timemapvalid        = other.m_timemapvalid;
-	m_timemap             = other.m_timemap;
+	m_timemap.swap(timemap);
 	m_rwstatus            = other.m_rwstatus;
 	return *this;
 }
