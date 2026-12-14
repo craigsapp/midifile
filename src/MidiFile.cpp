@@ -1412,7 +1412,7 @@ int MidiFile::getFileDurationInTicks(void) {
 	const MidiFile& mf = *this;
 	int output = 0;
 	for (int i=0; i<mf.getTrackCount(); i++) {
-		if (mf[i].back().tick > output) {
+		if (mf[i].size() > 0 && mf[i].back().tick > output) {
 			output = mf[i].back().tick;
 		}
 	}
@@ -1464,7 +1464,7 @@ double MidiFile::getFileDurationInSeconds(void) {
 	const MidiFile& mf = *this;
 	double output = 0.0;
 	for (int i=0; i<mf.getTrackCount(); i++) {
-		if (mf[i].back().seconds > output) {
+		if (mf[i].size() > 0 && mf[i].back().seconds > output) {
 			output = mf[i].back().seconds;
 		}
 	}
@@ -2606,6 +2606,10 @@ double MidiFile::linearTickInterpolationAtSecond(double seconds) {
 		}
 	}
 
+	if (m_timemap.empty()) {
+		return -1.0;   // no events to interpolate between
+	}
+
 	int i;
 	double lasttime = m_timemap[m_timemap.size()-1].seconds;
 	// give an error value of -1 if time is out of range of data.
@@ -2672,6 +2676,10 @@ double MidiFile::linearSecondInterpolationAtTick(int ticktime) {
 		if (m_timemapvalid == 0) {
 			return -1.0;    // something went wrong
 		}
+	}
+
+	if (m_timemap.empty()) {
+		return -1.0;   // no events to interpolate between
 	}
 
 	int i;
