@@ -502,8 +502,26 @@ bool MidiFile::readSmf(std::istream& input) {
 		longdata = readLittleEndian4Bytes(input);
 
 		// Set the size of the track allocation so that it might
-		// approximately fit the data.
-		m_events[i]->reserve((int)longdata/2);
+		// approximately fit the data.  Bound the reserve hint by the
+		// number of bytes actually remaining in the stream so that a
+		// maliciously large track length does not trigger a huge
+		// allocation.
+		{
+			size_t reserve_hint = (size_t) longdata / 2;
+			std::streampos pos = input.tellg();
+			if (pos != std::streampos(-1)) {
+				input.seekg(0, std::ios::end);
+				std::streampos end = input.tellg();
+				input.seekg(pos);
+				if (end != std::streampos(-1) && end > pos) {
+					size_t remaining = (size_t) (end - pos);
+					if (reserve_hint > remaining) {
+						reserve_hint = remaining;
+					}
+				}
+			}
+			m_events[i]->reserve(reserve_hint);
+		}
 		m_events[i]->clear();
 
 		// Read MIDI events in the track, which are pairs of VLV values
@@ -3481,7 +3499,7 @@ std::string MidiFile::base64Decode(const std::string& input) {
          // Ignore whitespace, for example.
 			continue;
 		}
-		vala = (vala << 6) + MidiFile::decodeLookup[c];
+		vala = (int) (((unsigned int) vala << 6) + (unsigned int) MidiFile::decodeLookup[c]);
 		valb += 6;
 		if (valb >= 0) {
 			output.push_back(char((vala >> valb) & 0xFF));
