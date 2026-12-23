@@ -1789,21 +1789,21 @@ void MidiMessage::makeController(int channel, int num, int value) {
 
 void MidiMessage::makePitchBend(int channel, int lsb, int msb) {
 	resize(0);
-	push_back(0xe0 | (0x0e & channel));
+	push_back(0xe0 | (0x0f & channel));
 	push_back(0x7f & lsb);
 	push_back(0x7f & msb);
 }
 
 //
 // value is a 14-bit number, where 0 is the lowest pitch of the range, and
-//    2^15-1 is the highest pitch of the range.
+//    2^14-1 is the highest pitch of the range.
 //
 
 void MidiMessage::makePitchBend(int channel, int value) {
 	resize(0);
 	int lsb = value & 0x7f;
 	int msb = (value >> 7) & 0x7f;
-	push_back(0xe0 | (0x7f & channel));
+	push_back(0xe0 | (0x0f & channel));
 	push_back(lsb);
 	push_back(msb);
 }
@@ -1813,19 +1813,20 @@ void MidiMessage::makePitchBend(int channel, int value) {
 //
 
 void MidiMessage::makePitchBendDouble(int channel, double value) {
-	// value is in the range from -1 for minimum and 2^18 - 1 for the maximum
+	// -1.0 maps to 0, 0.0 to 8192 (no bend) and +1.0 to 16383, the same as
+	// in MidiFile::addPitchBend().
 	resize(0);
-	double dvalue = (value + 1.0) * (pow(2.0, 15.0));
+	double dvalue = (value + 1.0) * 8192.0 + 0.5;
 	if (dvalue < 0.0) {
 		dvalue = 0.0;
 	}
-	if (dvalue > pow(2.0, 15.0) - 1.0) {
-		dvalue = pow(2.0, 15.0) - 1.0;
+	if (dvalue > 16383.0) {
+		dvalue = 16383.0;
 	}
 	ulong uivalue = (ulong)dvalue;
 	uchar lsb = uivalue & 0x7f;
 	uchar msb = (uivalue >> 7) & 0x7f;
-	push_back(0xe0 | (0x7f & channel));
+	push_back(0xe0 | (0x0f & channel));
 	push_back(lsb);
 	push_back(msb);
 }
