@@ -606,17 +606,20 @@ bool MidiFile::write(std::ostream& out) {
 	for (int i=0; i<getNumTracks(); i++) {
 		trackdata.reserve(123456);   // Make the track data larger than the expected data input.
 		trackdata.clear();
+		int skippedticks = 0;        // Delta ticks of events which are not written.
 		for (int j=0; j<(int)m_events[i]->size(); j++) {
 			MidiEvent& event = (*m_events[i]).at(j);
 			if (event.empty()) {
-				// Don't write empty m_events (probably a deleted event).
+				// Don't write empty m_events (probably a deleted event),
+				// but keep its delta ticks for the next written event.
+				skippedticks += event.tick;
 				continue;
 			}
 			if (j == (int)m_events[i]->size() - 1) {
 				// If the last MIDI event in the track is an end-of-track
 				// meta message, then write that message to the MIDI file.
 				if (event.isEndOfTrack()) {
-					writeVLValue(event.tick, trackdata);
+					writeVLValue(event.tick + skippedticks, trackdata);
 					trackdata.push_back(0xff); // meta message
 					trackdata.push_back(0x2f); // message type (end-of-track)
 					trackdata.push_back(0x0);  // no data bytes in message
@@ -625,10 +628,13 @@ bool MidiFile::write(std::ostream& out) {
 			}
 			if (event.isEndOfTrack()) {
 				// Suppress end-of-track meta messages (one will be added
-				// automatically after all track data has been written).
+				// automatically after all track data has been written),
+				// but keep the delta ticks for the next written event.
+				skippedticks += event.tick;
 				continue;
 			}
-			writeVLValue(event.tick, trackdata);
+			writeVLValue(event.tick + skippedticks, trackdata);
+			skippedticks = 0;
 			if ((event.getCommandByte() == 0xf0) || (event.getCommandByte() == 0xf7)) {
 				// 0xf0 == Complete sysex message (0xf0 is part of the raw MIDI).
 				// 0xf7 == Raw byte message (0xf7 not part of the raw MIDI).
