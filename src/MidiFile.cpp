@@ -2641,9 +2641,9 @@ double MidiFile::linearTickInterpolationAtSecond(double seconds) {
 			}
 		}
 	} else {
-		for (i=(int)m_timemap.size()-1; i>0; i--) {
+		for (i=(int)m_timemap.size()-1; i>=0; i--) {
 			if (m_timemap[i].seconds < seconds) {
-				startindex = i+1;
+				startindex = i;
 				break;
 			} else if (m_timemap[i].seconds == seconds) {
 				startindex = i;
@@ -2713,7 +2713,7 @@ double MidiFile::linearSecondInterpolationAtTick(int ticktime) {
 			}
 		}
 	} else {
-		for (i=(int)m_timemap.size()-1; i>0; i--) {
+		for (i=(int)m_timemap.size()-1; i>=0; i--) {
 			if (m_timemap[i].tick < ticktime) {
 				startindex = i;
 				break;
