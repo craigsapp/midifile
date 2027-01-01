@@ -1195,9 +1195,12 @@ void MidiFile::splitTracksByChannel(void) {
 
 	for (i=0; i<length; i++) {
 		int trackValue = 0;
-		if ((eventlist[i][0] & 0xf0) == 0xf0) {
+		if (eventlist[i].size() == 0) {
+			// empty (deleted) event: keep it in the first track.
 			trackValue = 0;
-		} else if (eventlist[i].size() > 0) {
+		} else if ((eventlist[i][0] & 0xf0) == 0xf0) {
+			trackValue = 0;
+		} else {
 			trackValue = (eventlist[i][0] & 0x0f) + 1;
 		}
 		m_events[trackValue]->push_back_no_copy(&eventlist[i]);
